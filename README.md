@@ -70,6 +70,34 @@ All 29 tests should pass: 18 covering the original CRUD/status-transition
 behavior, plus 11 new tests covering due dates/overdue and tags/labels
 (added as part of the mid-course project — see `docs/midcourse/`).
 
+## Continuous Integration
+
+A GitHub Actions workflow (`.github/workflows/ci.yml`) runs the test
+suite automatically on every push and on pull requests into `main`: it
+checks out the repo, sets up Python 3.11, installs
+`requirements.txt` plus `pytest`/`httpx`, and runs `pytest -v`. A failing
+test fails the workflow (no `continue-on-error` / `|| true` shortcuts).
+
+## Running with Docker
+
+Build and run the backend in a container:
+
+```
+docker build -t task-tracker:dev .
+docker run --rm -d -p 8000:8000 --name tt-dev task-tracker:dev
+curl -i http://localhost:8000/health
+docker exec tt-dev whoami   # should print "app", not "root"
+docker stop tt-dev
+```
+
+The image is a multi-stage build on `python:3.11-slim`: a builder stage
+installs dependencies, and the runtime stage copies in only the compiled
+dependencies and `app/` (no tests, frontend, docs, or `.env`), runs as a
+non-root `app` user, and has a `HEALTHCHECK` against `/health`. See
+[docs/decisions/docker-and-ci-setup.md](docs/decisions/docker-and-ci-setup.md)
+for the reasoning behind these choices. The container only serves the backend API — the frontend is
+still served separately per "Running the frontend" above.
+
 ## Features
 
 - Create, list (with filters), get, update, and delete tasks.
@@ -98,24 +126,34 @@ http://127.0.0.1:8000/docs
 
 ```
 task-tracker/
+├── .github/
+│   └── workflows/
+│       └── ci.yml          # GitHub Actions: pytest on push / PR to main
 ├── app/
 │   ├── __init__.py
-│   ├── main.py            # FastAPI app + routes
-│   ├── models.py           # Pydantic models (incl. due_date, tags, is_overdue)
-│   ├── storage.py          # In-memory storage + filtering
-│   └── business_rules.py   # Status-transition validation
+│   ├── main.py              # FastAPI app + routes (docstrings on every route)
+│   ├── models.py            # Pydantic models (incl. due_date, tags, is_overdue)
+│   ├── storage.py           # In-memory storage + filtering
+│   └── business_rules.py    # Status-transition validation
 ├── frontend/
-│   └── index.html          # Kanban board (HTML/CSS/JS, single file)
+│   └── index.html           # Kanban board (HTML/CSS/JS, single file)
 ├── tests/
 │   ├── conftest.py
-│   └── test_tasks.py       # 29 tests
+│   └── test_tasks.py        # 29 tests
+├── conftest.py               # Root conftest: puts repo root on sys.path
 ├── docs/
-│   └── midcourse/          # Mid-course project documentation
-│       ├── user-stories.md
-│       ├── mini-adr.md
-│       ├── prompt-log.md
-│       ├── verification.md
-│       └── reflection.md
+│   ├── midcourse/            # Mid-course project documentation
+│   │   ├── user-stories.md
+│   │   ├── mini-adr.md
+│   │   ├── prompt-log.md
+│   │   ├── verification.md
+│   │   └── reflection.md
+│   ├── module4-verification.md  # Docstring/README claim-vs-reality log + review log
+│   └── decisions/
+│       └── docker-and-ci-setup.md  # Technical decision note (Module 4)
+├── CLAUDE.md                 # Project memory for AI coding assistants
+├── Dockerfile                # Multi-stage build, non-root user, HEALTHCHECK
+├── .dockerignore
 ├── requirements.txt
 ├── .env.example
 ├── .gitignore
@@ -125,7 +163,9 @@ task-tracker/
 ## Scope
 
 Out of scope for this project: a real database/ORM, authentication, user
-accounts, Docker, cloud deployment, notifications, real-time updates, bulk
+accounts, cloud deployment, notifications, real-time updates, bulk
 operations, saved views, comments, activity logs, and search across
 combined filters beyond the status/priority/overdue/tag filters listed
-above.
+above. (Docker was added in Module 4 for local containerized runs only —
+see `docs/decisions/docker-and-ci-setup.md` — it is not a cloud
+deployment.)

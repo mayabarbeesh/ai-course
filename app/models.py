@@ -41,6 +41,12 @@ def _normalize_tags(value: list[str]) -> list[str]:
 
 
 class TaskCreate(BaseModel):
+    """Request body for POST /tasks.
+
+    Unknown fields are rejected (422) rather than silently ignored,
+    since `model_config` sets `extra="forbid"`.
+    """
+
     model_config = ConfigDict(extra="forbid")
 
     title: str
@@ -68,6 +74,13 @@ class TaskCreate(BaseModel):
 
 
 class TaskUpdate(BaseModel):
+    """Request body for PATCH /tasks/{id}.
+
+    All fields default to None and are excluded from the update unless
+    explicitly set (`exclude_unset=True` is applied where this model is
+    consumed in app/storage.py) — sending `{}` changes nothing.
+    """
+
     model_config = ConfigDict(extra="forbid")
 
     title: Optional[str] = None
@@ -99,6 +112,13 @@ class TaskUpdate(BaseModel):
 
 
 class TaskResponse(BaseModel):
+    """Serialized task as returned by every /tasks endpoint.
+
+    `is_overdue` is a computed field, not stored data — it is
+    recalculated from `due_date`/`status` on every serialization, so it
+    can never go stale.
+    """
+
     model_config = ConfigDict(extra="forbid")
 
     id: str
