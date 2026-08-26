@@ -114,6 +114,33 @@ still served separately per "Running the frontend" above.
 See `docs/midcourse/` for the user stories, design decisions, AI-assisted
 prompt log, and verification evidence behind the two mid-course features.
 
+## AI Governance & Security Review (Module 5)
+
+Module 5 shifted from building features to evaluating AI-assisted work
+on this project: a security review of the current backend, a log of
+what's actually been shared with/received from AI tools (including one
+real incident), a comparison of AI output quality under three different
+levels of provided context, and a personal playbook of what worked and
+what didn't. No application code changed for this module.
+
+- [docs/security-review.md](docs/security-review.md) — AI-generated
+  findings, manually verified, plus a prioritized backlog
+- [docs/ai-usage.md](docs/ai-usage.md) — what's been shared with/received
+  from AI tools, with risk levels, and a line-by-line trace of one
+  accepted code block
+- [docs/governance-worksheet.md](docs/governance-worksheet.md) — concrete
+  rules derived from the log above
+- [docs/decisions/comments-feature-plan.md](docs/decisions/comments-feature-plan.md) —
+  two AI-generated plans for a hypothetical comments feature (generic vs.
+  repo-grounded prompt), **not implemented**
+- [docs/architecture.md](docs/architecture.md) — synthesis of three
+  experiments (`docs/architecture-A.md`/`-B.md`/`-C.md`) on how much AI
+  architecture explanations improve with more context
+- [docs/ai-playbook.md](docs/ai-playbook.md) — one-page personal
+  playbook and quick-reference decision card
+- [AGENTS.md](AGENTS.md) — repo-memory file for AI agent tools (parallel
+  to `CLAUDE.md`)
+
 ## API docs (Swagger UI)
 
 With the server running, open in your browser:
@@ -149,9 +176,19 @@ task-tracker/
 │   │   ├── verification.md
 │   │   └── reflection.md
 │   ├── module4-verification.md  # Docstring/README claim-vs-reality log + review log
+│   ├── security-review.md    # Module 5: AI findings + manual verification + backlog
+│   ├── ai-usage.md           # Module 5: shared/received log + code-block trace
+│   ├── governance-worksheet.md  # Module 5: concrete AI usage rules
+│   ├── ai-playbook.md        # Module 5: personal playbook + decision card
+│   ├── architecture.md       # Module 5: context-strategy synthesis
+│   ├── architecture-A.md     # Module 5: zero-context experiment
+│   ├── architecture-B.md     # Module 5: memory-file-only experiment
+│   ├── architecture-C.md     # Module 5: memory-file + full-source experiment
 │   └── decisions/
-│       └── docker-and-ci-setup.md  # Technical decision note (Module 4)
-├── CLAUDE.md                 # Project memory for AI coding assistants
+│       ├── docker-and-ci-setup.md      # Technical decision note (Module 4)
+│       └── comments-feature-plan.md    # Module 5: planning exercise, not implemented
+├── CLAUDE.md                 # Project memory for Claude Code
+├── AGENTS.md                 # Project memory for other AI agent tools (Module 5)
 ├── Dockerfile                # Multi-stage build, non-root user, HEALTHCHECK
 ├── .dockerignore
 ├── requirements.txt
@@ -168,4 +205,5 @@ operations, saved views, comments, activity logs, and search across
 combined filters beyond the status/priority/overdue/tag filters listed
 above. (Docker was added in Module 4 for local containerized runs only —
 see `docs/decisions/docker-and-ci-setup.md` — it is not a cloud
-deployment.)
+deployment. Comments were planned but explicitly not built in Module 5 —
+see `docs/decisions/comments-feature-plan.md`.)
