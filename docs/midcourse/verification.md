@@ -139,16 +139,29 @@ No behavior changed; the refactor is a pure internal simplification.
       and save → confirms the same-status PATCH fix works and the save
       doesn't get rejected.
 
-## Pending — to fill in after running the real pytest suite
+## Real pytest run (all 29 tests, on Maya's machine)
 
-Run, from the project root, with the virtual environment / conda env that
-already has fastapi/pytest installed:
+Run on the `mid-course-project` branch, `/Users/mayabarbeesh/task-tracker`,
+Python 3.13.5 / pytest 8.3.4 (anaconda `base` env):
 
 ```
-cd ~/task-tracker
-git checkout mid-course-project
-pytest -v
+$ pytest -v
+collected 29 items
+...
+======================== 29 passed, 3 warnings in 0.10s ========================
 ```
 
-Paste the final summary line (e.g. `29 passed in 0.42s`) here, and note
-here if anything unexpectedly fails so it can be fixed before submitting.
+All 18 original tests and all 11 new tests (due dates/overdue + tags)
+pass. This confirms the sandbox-level logic checks earlier in this
+document matched real behavior under FastAPI's actual `TestClient`.
+
+Two pre-existing deprecation warnings appeared (unrelated to either new
+feature, not introduced by this work):
+- `starlette.testclient` warns that using `httpx` with it is deprecated in
+  favor of a package called `httpx2`.
+- `app/main.py` uses `fastapi.status.HTTP_422_UNPROCESSABLE_ENTITY`, which
+  Starlette now prefers as `HTTP_422_UNPROCESSABLE_CONTENT`.
+
+Both are non-blocking (the tests still pass) and out of scope for this
+mid-course project's two features, so they were left as-is rather than
+expanding scope to fix them.
