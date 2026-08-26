@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Callable, Optional
 from uuid import uuid4
 
 from app.models import TaskCreate, TaskPriority, TaskResponse, TaskStatus, TaskUpdate
@@ -31,17 +31,18 @@ def get_all_tasks(
     overdue: Optional[bool] = None,
     tag: Optional[str] = None,
 ) -> list[TaskResponse]:
-    results = list(_tasks.values())
+    filters: list[Callable[[TaskResponse], bool]] = []
     if status is not None:
-        results = [task for task in results if task.status == status]
+        filters.append(lambda task: task.status == status)
     if priority is not None:
-        results = [task for task in results if task.priority == priority]
+        filters.append(lambda task: task.priority == priority)
     if overdue is not None:
-        results = [task for task in results if task.is_overdue == overdue]
+        filters.append(lambda task: task.is_overdue == overdue)
     if tag is not None:
         needle = tag.strip().lower()
-        results = [task for task in results if needle in (t.lower() for t in task.tags)]
-    return results
+        filters.append(lambda task: needle in (t.lower() for t in task.tags))
+
+    return [task for task in _tasks.values() if all(f(task) for f in filters)]
 
 
 def get_task_by_id(task_id: str) -> Optional[TaskResponse]:
