@@ -1,3 +1,5 @@
+from datetime import date, timedelta
+
 # POST /tasks
 
 
@@ -154,3 +156,100 @@ def test_delete_existing_returns_204_no_body(client, created_task):
 def test_delete_missing_returns_404(client):
     response = client.delete("/tasks/does-not-exist")
     assert response.status_code == 404
+
+
+# Due dates + overdue filter
+
+
+def test_create_task_with_valid_due_date_returns_201(client):
+    due = (date.today() + timedelta(days=5)).isoformat()
+    response = client.post("/tasks", json={"title": "Ship feature", "due_date": due})
+    assert response.status_code == 201
+    body = response.json()
+    assert body["due_date"] == due
+    assert body["is_overdue"] is False
+
+
+def test_create_task_with_invalid_due_date_format_returns_422(client):
+    response = client.post("/tasks", json={"title": "Bad date", "due_date": "26-08-2026"})
+    assert response.status_code == 422
+
+
+def test_task_with_past_due_date_and_not_done_is_marked_overdue(client):
+    past = (date.today() - timedelta(days=2)).isoformat()
+    response = client.post("/tasks", json={"title": "Late task", "due_date": past})
+    assert response.status_code == 201
+    assert response.json()["is_overdue"] is True
+
+
+def test_task_with_past_due_date_but_done_is_not_overdue(client):
+    past = (date.today() - timedelta(days=2)).isoformat()
+    created = client.post(
+        "/tasks", json={"title": "Late but progressing", "due_date": past, "status": "InProgress"}
+    ).json()
+    response = client.patch(f"/tasks/{created['id']}", json={"status": "Done"})
+    assert response.status_code == 200
+    assert response.json()["is_overdue"] is False
+
+
+def test_patch_update_due_date_changes_it(client, created_task):
+    new_due = (date.today() + timedelta(days=10)).isoformat()
+    response = client.patch(f"/tasks/{created_task['id']}", json={"due_date": new_due})
+    assert response.status_code == 200
+    assert response.json()["due_date"] == new_due
+
+
+def test_list_tasks_filter_overdue_true_returns_only_overdue(client):
+    past = (date.today() - timedelta(days=1)).isoformat()
+    future = (date.today() + timedelta(days=1)).isoformat()
+    client.post("/tasks", json={"title": "overdue one", "due_date": past})
+    client.post("/tasks", json={"title": "future one", "due_date": future})
+    client.post("/tasks", json={"title": "no due date one"})
+
+    response = client.get("/tasks", params={"overdue": "true"})
+    assert response.status_code == 200
+    body = response.json()
+    assert len(body) == 1
+    assert body[0]["title"] == "overdue one"
+    assert body[0]["is_overdue"] is True
+
+
+# Tags / labels
+
+
+def test_create_task_with_tags_returns_201_with_tags(client):
+    response = client.post("/tasks", json={"title": "Tagged task", "tags": ["bug", "backend"]})
+    assert response.status_code == 201
+    assert response.json()["tags"] == ["bug", "backend"]
+
+
+def test_create_task_with_blank_tag_returns_422(client):
+    response = client.post("/tasks", json={"title": "Bad tags", "tags": ["ok", "   "]})
+    assert response.status_code == 422
+
+
+def test_patch_update_tags_replaces_tag_list(client, created_task):
+    response = client.patch(f"/tasks/{created_task['id']}", json={"tags": ["urgent"]})
+    assert response.status_code == 200
+    assert response.json()["tags"] == ["urgent"]
+
+
+def test_list_tasks_filter_by_tag_returns_only_matching(client):
+    client.post("/tasks", json={"title": "front task", "tags": ["frontend"]})
+    client.post("/tasks", json={"title": "back task", "tags": ["backend"]})
+
+    response = client.get("/tasks", params={"tag": "backend"})
+    assert response.status_code == 200
+    body = response.json()
+    assert len(body) == 1
+    assert body[0]["title"] == "back task"
+
+
+def test_patch_unrelated_field_preserves_tags(client):
+    created = client.post(
+        "/tasks", json={"title": "Keep my tags", "tags": ["keep-me"]}
+    ).json()
+
+    response = client.patch(f"/tasks/{created['id']}", json={"priority": "High"})
+    assert response.status_code == 200
+    assert response.json()["tags"] == ["keep-me"]

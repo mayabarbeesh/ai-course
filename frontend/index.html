@@ -139,6 +139,60 @@
     font-style: italic;
   }
 
+  .card-due {
+    display: inline-block;
+    margin: 0 0 8px;
+    font-size: 0.75rem;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: var(--color-column-bg);
+    color: var(--color-text-muted);
+  }
+
+  .card-due[data-overdue="true"] {
+    background: #ffebe6;
+    color: #bf2600;
+    font-weight: 600;
+  }
+
+  .card-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 0 0 8px;
+  }
+
+  .card-tag {
+    font-size: 0.7rem;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #deebff;
+    color: #0747a6;
+  }
+
+  .board-filters {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin: 0 32px 16px;
+    font-size: 0.85rem;
+    color: var(--color-text);
+  }
+
+  .filter-field {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .filter-field input[type="text"] {
+    padding: 4px 8px;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 0.85rem;
+  }
+
   .card-edit-btn {
     margin-top: 8px;
     width: 100%;
@@ -359,6 +413,17 @@
 
   <div id="board-status" class="board-status" hidden></div>
 
+  <div class="board-filters">
+    <label class="filter-field">
+      <input type="checkbox" id="filter-overdue">
+      Show overdue only
+    </label>
+    <label class="filter-field">
+      <span>Tag</span>
+      <input type="text" id="filter-tag" placeholder="Filter by tag">
+    </label>
+  </div>
+
   <main class="board">
     <section class="column" data-status="ToDo">
       <div class="column-header">
@@ -459,6 +524,16 @@
           <input type="text" id="task-assignee" name="assignee" placeholder="Unassigned">
         </label>
 
+        <label class="form-field">
+          <span>Due date</span>
+          <input type="date" id="task-due-date" name="due_date">
+        </label>
+
+        <label class="form-field">
+          <span>Tags</span>
+          <input type="text" id="task-tags" name="tags" placeholder="comma, separated, tags">
+        </label>
+
         <div class="modal-actions">
           <button type="button" id="modal-cancel-btn" class="modal-cancel-btn">Cancel</button>
           <button type="submit" class="modal-save-btn">Save</button>
@@ -474,6 +549,7 @@
 
     let tasks = [];
     let draggedTaskId = null;
+    let editingOriginalStatus = null;
 
     const boardStatusEl = document.getElementById('board-status');
 
@@ -515,8 +591,12 @@
     const statusSelect = document.getElementById('task-status');
     const prioritySelect = document.getElementById('task-priority');
     const assigneeInput = document.getElementById('task-assignee');
+    const dueDateInput = document.getElementById('task-due-date');
+    const tagsInput = document.getElementById('task-tags');
     const modalErrorEl = document.getElementById('modal-error');
     const titleErrorEl = document.getElementById('title-error');
+    const filterOverdueCheckbox = document.getElementById('filter-overdue');
+    const filterTagInput = document.getElementById('filter-tag');
 
     function clearModalErrors() {
       modalErrorEl.hidden = true;
@@ -535,12 +615,18 @@
         statusSelect.value = task.status;
         prioritySelect.value = task.priority;
         assigneeInput.value = task.assignee || '';
+        dueDateInput.value = task.due_date || '';
+        tagsInput.value = Array.isArray(task.tags) ? task.tags.join(', ') : '';
+        editingOriginalStatus = task.status;
       } else {
         modalTitleEl.textContent = 'New Task';
         taskForm.reset();
         taskIdInput.value = '';
         statusSelect.value = 'ToDo';
         prioritySelect.value = 'Medium';
+        dueDateInput.value = '';
+        tagsInput.value = '';
+        editingOriginalStatus = null;
       }
       modalOverlay.hidden = false;
     }
@@ -596,6 +682,32 @@
       });
     }
 
+    function buildCardDueBadge(task) {
+      if (!task.due_date) {
+        return null;
+      }
+      const badge = document.createElement('span');
+      badge.className = 'card-due';
+      badge.dataset.overdue = task.is_overdue ? 'true' : 'false';
+      badge.textContent = task.is_overdue ? `Overdue: ${task.due_date}` : `Due: ${task.due_date}`;
+      return badge;
+    }
+
+    function buildCardTags(task) {
+      if (!Array.isArray(task.tags) || task.tags.length === 0) {
+        return null;
+      }
+      const wrap = document.createElement('div');
+      wrap.className = 'card-tags';
+      for (const tag of task.tags) {
+        const chip = document.createElement('span');
+        chip.className = 'card-tag';
+        chip.textContent = tag;
+        wrap.appendChild(chip);
+      }
+      return wrap;
+    }
+
     function buildCardMeta(task) {
       const meta = document.createElement('div');
       meta.className = 'card-meta';
@@ -633,6 +745,16 @@
         card.appendChild(description);
       }
 
+      const dueBadge = buildCardDueBadge(task);
+      if (dueBadge) {
+        card.appendChild(dueBadge);
+      }
+
+      const tagsEl = buildCardTags(task);
+      if (tagsEl) {
+        card.appendChild(tagsEl);
+      }
+
       card.appendChild(buildCardMeta(task));
 
       const editButton = document.createElement('button');
@@ -652,6 +774,24 @@
       placeholder.className = 'column-empty';
       placeholder.textContent = 'No tasks yet';
       return placeholder;
+    }
+
+    function applyFilters(taskList) {
+      let filtered = taskList;
+      if (filterOverdueCheckbox.checked) {
+        filtered = filtered.filter((task) => task.is_overdue);
+      }
+      const tagQuery = filterTagInput.value.trim().toLowerCase();
+      if (tagQuery) {
+        filtered = filtered.filter(
+          (task) => Array.isArray(task.tags) && task.tags.some((t) => t.toLowerCase().includes(tagQuery))
+        );
+      }
+      return filtered;
+    }
+
+    function refreshBoardView() {
+      renderBoard(applyFilters(tasks));
     }
 
     function renderBoard(taskList) {
@@ -690,9 +830,9 @@
     async function loadAndRenderBoard() {
       setBoardStatus('loading', 'Loading tasks…');
       try {
-        const loadedTasks = await fetchTasks();
+        await fetchTasks();
         setBoardStatus(null);
-        renderBoard(loadedTasks);
+        refreshBoardView();
       } catch (error) {
         console.error('Failed to load and render the board:', error);
         renderBoard([]);
@@ -740,7 +880,7 @@
       }
 
       task.status = targetStatus;
-      renderBoard(tasks);
+      refreshBoardView();
 
       try {
         const response = await fetch(`${API_BASE_URL}/tasks/${taskId}`, {
@@ -752,7 +892,8 @@
         if (response.ok) {
           const updated = await response.json();
           task.status = updated.status;
-          renderBoard(tasks);
+          task.is_overdue = updated.is_overdue;
+          refreshBoardView();
           return;
         }
 
@@ -761,12 +902,12 @@
           ? errorBody.detail
           : `Request failed with status ${response.status}`;
         task.status = previousStatus;
-        renderBoard(tasks);
+        refreshBoardView();
         setBoardStatus('error', String(detail));
       } catch (error) {
         console.error('Failed to update task status:', error);
         task.status = previousStatus;
-        renderBoard(tasks);
+        refreshBoardView();
         setBoardStatus('error', 'Could not update task status. Check your connection and try again.');
       }
     }
@@ -798,18 +939,32 @@
         return;
       }
 
+      const parsedTags = tagsInput.value
+        .split(',')
+        .map((tag) => tag.trim())
+        .filter((tag) => tag.length > 0);
+
       const payload = {
         title: trimmedTitle,
         description: descriptionInput.value.trim() || '',
         status: statusSelect.value,
         priority: prioritySelect.value,
         assignee: assigneeInput.value.trim() || null,
+        due_date: dueDateInput.value || null,
+        tags: parsedTags,
       };
 
       const existingId = taskIdInput.value;
       const isEdit = Boolean(existingId);
       const url = isEdit ? `${API_BASE_URL}/tasks/${existingId}` : `${API_BASE_URL}/tasks`;
       const method = isEdit ? 'PATCH' : 'POST';
+
+      // Editing a task re-sends every field, but the backend rejects a
+      // status "transition" from a status to itself (422). Omit status
+      // from the PATCH body when it wasn't actually changed in the form.
+      if (isEdit && statusSelect.value === editingOriginalStatus) {
+        delete payload.status;
+      }
 
       try {
         const response = await fetch(url, {
@@ -833,6 +988,9 @@
         modalErrorEl.hidden = false;
       }
     });
+
+    filterOverdueCheckbox.addEventListener('change', refreshBoardView);
+    filterTagInput.addEventListener('input', refreshBoardView);
 
     initDragAndDrop();
     loadAndRenderBoard();

@@ -16,6 +16,8 @@ def add_task(payload: TaskCreate) -> TaskResponse:
         status=payload.status,
         priority=payload.priority,
         assignee=payload.assignee,
+        due_date=payload.due_date,
+        tags=payload.tags,
         created_at=now,
         updated_at=now,
     )
@@ -26,12 +28,19 @@ def add_task(payload: TaskCreate) -> TaskResponse:
 def get_all_tasks(
     status: Optional[TaskStatus] = None,
     priority: Optional[TaskPriority] = None,
+    overdue: Optional[bool] = None,
+    tag: Optional[str] = None,
 ) -> list[TaskResponse]:
     results = list(_tasks.values())
     if status is not None:
         results = [task for task in results if task.status == status]
     if priority is not None:
         results = [task for task in results if task.priority == priority]
+    if overdue is not None:
+        results = [task for task in results if task.is_overdue == overdue]
+    if tag is not None:
+        needle = tag.strip().lower()
+        results = [task for task in results if needle in (t.lower() for t in task.tags)]
     return results
 
 
