@@ -1,0 +1,6 @@
+# Pinned as of Aug 2026. Verify these against `pip freeze` after installing,
+# since newer patch/minor releases may be available by the time you set this up.
+fastapi==0.141.1
+uvicorn[standard]==0.52.4
+pydantic==2.13.4
+python-dotenv==1.2.3
