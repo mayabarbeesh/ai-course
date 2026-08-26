@@ -1,0 +1,29 @@
+# Secrets / local env
+.env
+.env.example
+
+# VCS / CI
+.git
+.gitignore
+.github
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+venv/
+.venv/
+*.egg-info/
+
+# Not needed to run the API
+tests/
+frontend/
+docs/
+conftest.py
+CLAUDE.md
+README.md
+
+# OS / local scratch
+.DS_Store
+_to_delete/
+url-github.txt
