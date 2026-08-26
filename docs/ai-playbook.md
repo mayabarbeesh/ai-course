@@ -1,68 +1,76 @@
-# My AI Playbook — Task Tracker course project
+# My AI Playbook — Task Tracker
 
-A one-page personal playbook, built from what actually happened across
-five modules of building this project with AI assistance — not from
-generic best-practice advice. Every rule below cites the real incident
-it came from.
+One page, built from what actually happened building this project, not
+from generic AI-safety advice. Originally written in Module 5, revised
+here after finishing the final project.
 
-## What worked
+## When I reach for AI first
 
-- **Giving the AI a repo-memory file (`CLAUDE.md`/`AGENTS.md`) before
-  asking it to plan or explain anything.** Confirmed by
-  `docs/architecture.md`: with no context, the AI got every specific
-  claim about this project wrong; with just the memory file, it got
-  everything right.
-- **Running the real test suite instead of trusting a description of
-  what the code does.** The mid-course project's 29 tests, run for
-  real, are what actually confirmed the due-dates/tags features worked
-  — not the AI's summary of them.
-- **Treating AI-generated code review comments as a list to verify,
-  not a list to trust.** 2 of 5 comments on one real diff were
-  confirmed wrong by direct testing (a Pydantic mutable-default claim,
-  a frontend stale-state claim) — see `docs/module4-verification.md`.
-- **Re-reading a specific, checkable claim against its source before
-  believing it**, even a small one. A docstring's claim that duplicate
-  tags cause a 422 was false — `_normalize_tags` actually de-duplicates
-  them — caught by reading the function, not by re-asking the AI.
+- Scaffolding a new model/route/function that follows a pattern already
+  in the codebase (a new field with validation shaped like `title` or
+  `tags`).
+- Writing docstrings for code I already understand myself.
+- A first-pass code review or security review of a diff — cheap to get,
+  as long as I grade every comment before acting on any of it.
+- Drafting CI/Docker config against a known checklist (I still check it
+  against the checklist myself afterward).
+- Explaining or planning against a project once it has an
+  `AGENTS.md`/`CLAUDE.md` — `docs/architecture.md` is the proof this
+  actually matters: the same question with no context got every
+  specific claim about this project wrong.
 
-## What went wrong, and the fix
+## When I do not reach for AI first
 
-- **A real GitHub token got pasted into the AI chat.** Once shared, a
-  secret has to be treated as compromised — revoke/rotate it, don't
-  wait to see if it still works. Fix going forward: type/paste
-  credentials directly into the terminal, never into a chat, even to
-  show an error message. (`docs/ai-usage.md`, `docs/governance-worksheet.md`)
-- **An AI security finding ("dependencies are unpinned") was simply
-  wrong** — `requirements.txt` was pinned exactly. Fix: never add a
-  finding to a backlog without opening the actual file it's about.
-  (`docs/security-review.md`)
-- **A generic, no-context prompt for a new feature (comments) invented
-  infrastructure this project doesn't have** (a database, user
-  accounts, notifications). Fix: hand over the repo's actual
-  constraints before asking for a feature plan, not after reviewing
-  one. (`docs/decisions/comments-feature-plan.md`)
-- **An environment-specific bug (a restricted shell that can't delete
-  files) silently broke `git checkout`'s ability to update tracked
-  file content**, even though `git status` looked clean. Fix: when a
-  tool behaves unexpectedly in a way that doesn't match its normal
-  documented behavior, verify the actual on-disk result (`git diff`,
-  reading the file) rather than trusting the command's exit code or a
-  clean-looking status.
+- Anything involving a real credential. I type those into the terminal
+  directly — this project had one real incident (a GitHub token pasted
+  into chat) that I'm not repeating.
+- Deciding whether a review comment or security finding is actually
+  true. I open the file myself first; the AI's read is one input, not
+  the verdict — two AI outputs in this project were wrong (a docstring,
+  a security finding) and both were caught this way.
+- Debugging something specific to an unusual environment — a
+  restricted sandbox's git-checkout behavior needed tracing by hand,
+  not generic git advice.
+
+## My non-negotiables
+
+- Never paste secrets, tokens, or `.env` contents into an AI chat, for
+  any reason, including "just to show the error."
+- Never merge AI-written code without running the real test suite
+  against it.
+- Never accept an AI review or security finding without opening the
+  actual file it's about.
+- Never let AI-suggested changes touch `app/`/`frontend/`/`tests/`
+  beyond what the current assignment's scope actually allows.
+
+## My review rules
+
+- Run the real thing before trusting the described thing: tests,
+  `curl`, `docker exec` — not a summary of what they'd probably show.
+- Grade every AI review/security comment individually (Useful/Noise/
+  Wrong, or Valid/False Positive/Noise) — never accept a list as a
+  batch.
+- Trace at least one specific, checkable claim per document back to the
+  line of code or test that proves it, not just to another AI response.
+
+## What I am still figuring out
+
+- How much repo context is "enough" before asking AI to plan a feature
+  — the memory-file-only strategy was right most of the time in
+  `docs/architecture.md`, but I don't yet have a rule for when it
+  stops being enough.
+- Whether to keep one repo per module or one continuous repo — I split
+  them to protect an already-graded submission, but the final project's
+  own instructions assumed a single continuous repo, which cost me an
+  extra decision at the end I hadn't planned for.
 
 ## Decision Card
 
-Quick reference for "should I trust this AI output as-is?"
-
-| If the AI just gave you... | Then... |
+| Situation | Rule |
 |---|---|
-| A specific, checkable factual claim (a status code, a default value, a library's pinned-ness) | Open the actual file/run the actual command before it goes anywhere near a doc or a decision |
-| A code change | Run the real test suite against it — a described behavior is not a verified one |
-| A code review or security finding | Run it through Confirmed / Overstated / Wrong / Noise before acting on any of it |
-| A plan for a new feature | Check whether it assumed infrastructure (DB, auth, a service) this project doesn't actually have |
-| A request to share something with it | Stop if it's a credential, secret, or real personal data — never paste it into the chat, no exceptions for "just this once" |
-| A command that "succeeded" but the result looks wrong | Trust the actual file/output over the tool's reported success — environment quirks can make a tool lie about its own result |
-
-See also: `AGENTS.md` (repo memory), `docs/governance-worksheet.md`
-(team rules), `docs/security-review.md` and
-`docs/module4-verification.md` (worked examples of the verification
-habits above).
+| New feature | Hand over the actual repo memory file first; check whether the resulting plan assumes infrastructure the project doesn't have |
+| Code review | Grade every comment individually; never batch-accept a list |
+| Debugging | Verify the AI's diagnosis against the real file/behavior before applying its fix |
+| Infrastructure (CI/Docker) | Check the config against a known red-flag list before the first real run |
+| Never paste | Credentials, tokens, `.env` contents — no exceptions |
+| One rule | If I can't explain why a line is correct myself, I don't ship it |

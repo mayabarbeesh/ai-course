@@ -8,6 +8,14 @@ plays for Claude Code — the two files intentionally describe the same
 project and should be kept in sync. If they ever disagree, trust the
 actual code, not either file.
 
+**Read-first guardrail:** before making any change or claim about this
+project's behavior, read this file's relevant section AND the actual
+source file it summarizes — do not answer from this file's description
+alone, and do not answer from a generic prior about "how task tracker
+apps usually work." This file is a summary, not a substitute for the
+code. See `docs/architecture.md` for a worked example of how much a
+plain, no-context answer about this project gets wrong.
+
 ## Stack
 
 - Python 3.11+, FastAPI, Pydantic v2

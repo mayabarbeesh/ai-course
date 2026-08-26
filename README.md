@@ -14,6 +14,58 @@ dates/overdue tracking and tags/labels.
 - **Tests:** pytest + FastAPI's `TestClient`, 29 tests covering CRUD,
   validation, status transitions, due dates/overdue, and tags.
 
+## Final Project
+
+Branch reviewed: final-project
+
+### What this submission demonstrates
+- Existing Task Tracker app still runs inside the intended course scope.
+- CI runs the pytest suite on push (and pull request to main).
+- Docker image builds and runs with `/health` returning 200.
+- AI review, security, and ownership evidence is in `docs/`.
+
+### How to run locally
+```
+uvicorn app.main:app --reload
+```
+API at `http://127.0.0.1:8000`, docs at `/docs`. Serve the frontend
+separately (see "Running the frontend" below) — do not open it as
+`file://`.
+
+### How to run tests
+```
+pytest -v
+```
+Real result on this branch: `29 passed, 3 warnings in 0.08s`.
+
+### How to run with Docker
+```
+docker build -t task-tracker .
+docker run -d --name tt-final -p 8000:8000 task-tracker
+curl -i http://localhost:8000/health
+docker exec tt-final whoami
+docker stop tt-final && docker rm tt-final
+```
+Real result: `HTTP/1.1 200 OK` from `/health`, `whoami` returns `app`
+(non-root).
+
+### Evidence files
+- [docs/release-evidence.md](docs/release-evidence.md)
+- [docs/final-ai-review.md](docs/final-ai-review.md)
+- [docs/ai-playbook.md](docs/ai-playbook.md)
+
+### AI assistance summary
+AI helped draft or review: CI workflow, Dockerfile, docstrings,
+security review, architecture docs, governance docs, debugging (a
+sandbox-specific git-checkout issue).
+I verified the work by: running the real pytest suite, curling
+`/health` against both the dev server and the live Docker container,
+running `docker exec` checks against the running container, and
+reading a real GitHub Actions run rather than trusting a described one.
+One AI suggestion I rejected or corrected: a security finding claiming
+`requirements.txt` was unpinned — false, verified by reading the file
+directly (see `docs/final-ai-review.md`).
+
 ## Requirements
 
 - Python 3.11+
